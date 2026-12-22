@@ -1,0 +1,39 @@
+name: Update Thai Lottery 6D Data
+
+on:
+  schedule:
+    # 16:45 & 17:30 ICT (UTC+7) -> 09:45 & 10:30 UTC
+    # Covers moved draw dates (1,2,3,15,16,17,18,30,31)
+    - cron: "45 9 1,2,3,15,16,17,18,30,31 * *"
+    - cron: "30 10 1,2,3,15,16,17,18,30,31 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Fetch latest 6-digit Prizes 1-5 from GLO API
+        run: python3 scripts/update_from_glo.py
+
+      - name: Commit & push if updated
+        run: |
+          if git diff --quiet public/data/; then
+            echo "No new draw found."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/
+          git commit -m "chore(data): update 6-digit P1-P5 lottery stats"
+          git push
